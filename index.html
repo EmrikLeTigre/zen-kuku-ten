@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LA CUVE · SUJET 0.0.□ · ZEN KŪKU TEN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Big+Shoulders+Stencil+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --depth:0;      /* 0 surface, 1 fond */
+  --press:0;      /* profondeur accentuée */
+  --void:#01070a;
+  --bone:#eaf4ef;
+  --text:#cadcd7;
+  --silt:#93aaa5;
+  --silt-dim:#6b847f;
+  --lum:#6fe0b2;
+  --lum-2:#46b6cd;
+  --verdigris:#3d9c85;
+  --stencil:"Big Shoulders Stencil Display","Big Shoulders Display","Archivo Black",Impact,sans-serif;
+  --slab:"Archivo Black",Impact,sans-serif;
+  --cond:"Barlow Condensed","Oswald",sans-serif;
+  --body:"Barlow","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;background:var(--void);color:var(--text);
+  font-family:var(--body);font-size:16.5px;line-height:1.7;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+svg,canvas{display:block;}
+
+/* ==================== L'EAU ==================== */
+.water{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.wl{position:absolute;inset:-10%;}
+
+.w-surface{background:linear-gradient(180deg,#14535253 0%,#0d3a3d 22%,#082830 48%,#04161d 74%,#020c12 100%);}
+.w-surface{background:linear-gradient(180deg,#12494a 0%,#0c3238 26%,#072229 52%,#04151c 78%,#020d13 100%);}
+.w-deep{background:linear-gradient(180deg,#031216 0%,#020c11 38%,#01080b 72%,#000305 100%);opacity:calc(var(--press));}
+
+.caustic{
+  mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='0.004 0.011' numOctaves='4' seed='3'/><feColorMatrix type='matrix' values='0 0 0 0 0.30  0 0 0 0 0.86  0 0 0 0 0.70  0 0 0 1.6 -0.62'/></filter><rect width='900' height='900' filter='url(%23c)'/></svg>");
+  background-size:160% 160%;
+  opacity:max(0,calc((1 - var(--depth) * 1.25) * 0.6));
+  animation:drift1 38s linear infinite alternate,swell 17s ease-in-out infinite alternate;
+}
+.caustic.b{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='c2'><feTurbulence type='fractalNoise' baseFrequency='0.0028 0.008' numOctaves='3' seed='19'/><feColorMatrix type='matrix' values='0 0 0 0 0.18  0 0 0 0 0.62  0 0 0 0 0.80  0 0 0 1.4 -0.55'/></filter><rect width='900' height='900' filter='url(%23c2)'/></svg>");
+  background-size:230% 230%;
+  opacity:max(0,calc((1 - var(--depth) * 1.15) * 0.42));
+  animation:drift2 61s linear infinite alternate,swell 23s ease-in-out infinite alternate-reverse;filter:blur(1.5px);
+}
+@keyframes drift1{0%{background-position:0% 25%;}100%{background-position:100% 75%;}}
+@keyframes drift2{0%{background-position:100% 70%;}100%{background-position:0% 20%;}}
+@keyframes swell{0%{transform:scale(1) translateY(0);}100%{transform:scale(1.1) translateY(-1.6%);}}
+
+.shafts{
+  background:repeating-linear-gradient(97deg,rgba(130,240,200,.1) 0px,rgba(130,240,200,.1) 3px,transparent 3px,transparent 40px,rgba(90,200,215,.06) 40px,rgba(90,200,215,.06) 46px,transparent 46px,transparent 118px);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 40%,transparent 74%);
+  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.5) 40%,transparent 74%);
+  filter:blur(5px);
+  opacity:max(0,calc((1 - var(--depth) * 1.5) * 0.95));
+  animation:sway 29s ease-in-out infinite alternate;
+}
+@keyframes sway{0%{transform:translateX(-3.5%) skewX(0deg);}100%{transform:translateX(3.5%) skewX(1.4deg);}}
+
+/* filaments qui traversent toute la page */
+.filaments{opacity:max(0,calc((1 - var(--depth) * 1.3) * 0.55));animation:fdrift 70s ease-in-out infinite alternate;}
+.filaments.deep{opacity:calc(var(--press) * 0.75);animation-duration:96s;animation-direction:alternate-reverse;}
+@keyframes fdrift{0%{transform:translate3d(0,0,0) scale(1.04);}100%{transform:translate3d(-3%,2.5%,0) scale(1.12);}}
+
+/* masses sombres qui passent en profondeur */
+.shapes{opacity:calc(var(--press) * 0.9);}
+.shapes span{
+  position:absolute;border-radius:50%;filter:blur(28px);
+  background:radial-gradient(closest-side,rgba(0,3,5,.95),rgba(0,3,5,.5) 55%,transparent 100%);
+}
+.shapes span:nth-child(1){width:52vw;height:26vw;left:-14vw;top:22%;animation:pass1 78s ease-in-out infinite alternate;}
+.shapes span:nth-child(2){width:40vw;height:22vw;right:-12vw;top:56%;animation:pass2 104s ease-in-out infinite alternate;}
+.shapes span:nth-child(3){width:64vw;height:18vw;left:18vw;top:78%;animation:pass1 132s ease-in-out infinite alternate-reverse;}
+@keyframes pass1{0%{transform:translate3d(0,0,0);}100%{transform:translate3d(16vw,-7vh,0);}}
+@keyframes pass2{0%{transform:translate3d(0,0,0);}100%{transform:translate3d(-18vw,6vh,0);}}
+
+.turbid{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='t'><feTurbulence type='fractalNoise' baseFrequency='0.03' numOctaves='5' seed='7'/><feColorMatrix type='matrix' values='0 0 0 0 0.09  0 0 0 0 0.17  0 0 0 0 0.17  0 0 0 0.95 0'/></filter><rect width='400' height='400' filter='url(%23t)'/></svg>");
+  background-size:130% 130%;filter:blur(3px);
+  opacity:calc(var(--press) * 0.9);
+  animation:drift2 84s linear infinite alternate;
+}
+
+/* PRESSION: l'étau qui se referme */
+.squeeze{
+  background:radial-gradient(circle at 50% 48%,
+    transparent calc(48% - var(--press) * 30%),
+    rgba(0,4,6,.55) calc(70% - var(--press) * 26%),
+    rgba(0,3,5,.95) 100%);
+  animation:throb 5s ease-in-out infinite;
+  animation-duration:calc(4.2s + var(--press) * 3.6s);
+}
+@keyframes throb{0%,100%{transform:scale(1.02);}50%{transform:scale(1);}}
+.murk{
+  background:linear-gradient(180deg,transparent 0%,rgba(0,4,7,.5) 55%,rgba(0,3,5,.92) 100%);
+  opacity:calc(var(--press));
+}
+#motes{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;}
+.grain{
+  position:fixed;inset:-120px;pointer-events:none;z-index:92;opacity:calc(.05 + var(--press) * .05);
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/></filter><rect width='200' height='200' filter='url(%23g)'/></svg>");
+  animation:grainmove 1.2s steps(3) infinite;
+}
+@keyframes grainmove{0%{transform:translate(0,0);}33%{transform:translate(-38px,18px);}66%{transform:translate(28px,-28px);}100%{transform:translate(0,0);}}
+
+/* ==================== INSTRUMENTS ==================== */
+.gauge{
+  position:fixed;left:20px;bottom:20px;z-index:80;display:flex;align-items:flex-end;gap:13px;
+  font-family:var(--cond);font-weight:600;font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--silt-dim);user-select:none;text-shadow:0 1px 8px #000;
+}
+.gauge .col{position:relative;width:2px;height:150px;background:rgba(111,224,178,.16);}
+.gauge .col i{position:absolute;left:-4px;width:10px;height:1px;background:var(--lum);top:calc(var(--depth) * 100%);box-shadow:0 0 12px rgba(111,224,178,.9);transition:top .12s linear;}
+.gauge .col u{position:absolute;left:-2px;width:6px;height:1px;background:rgba(111,224,178,.22);}
+.gauge .read{line-height:1.45;padding-bottom:2px;}
+.gauge .big{display:block;font-size:16px;letter-spacing:.12em;color:var(--lum);}
+.gauge .bar{display:block;width:96px;height:3px;background:rgba(111,224,178,.14);margin-top:7px;}
+.gauge .bar b{display:block;height:100%;width:calc(var(--press) * 100%);background:linear-gradient(90deg,var(--lum-2),var(--lum));transition:width .12s linear;}
+.gauge .warn{display:block;margin-top:6px;color:#bfe9dc;opacity:0;transition:opacity .4s;}
+.gauge.crit .warn{opacity:1;animation:flick 1.6s steps(2) infinite;}
+@keyframes flick{0%,100%{opacity:1;}50%{opacity:.25;}}
+@media(max-width:860px){.gauge{display:none;}}
+
+/* ==================== INTRO ==================== */
+.poster{position:relative;z-index:10;width:100%;aspect-ratio:16/9;min-height:580px;max-height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;isolation:isolate;}
+@media(max-width:760px){.poster{aspect-ratio:3/4;min-height:640px;}}
+.layer{position:absolute;inset:0;pointer-events:none;}
+.mouth{background:radial-gradient(46% 26% at 50% -4%,rgba(155,255,218,.36),transparent 62%),radial-gradient(72% 46% at 50% 0%,rgba(70,182,205,.2),transparent 70%);mix-blend-mode:screen;}
+.rim{position:absolute;left:50%;top:-24%;transform:translateX(-50%);width:132%;height:62%;opacity:.55;}
+.ptend{position:absolute;right:-6%;top:0;height:100%;width:58%;opacity:.8;}
+@media(max-width:760px){.ptend{width:125%;right:-32%;opacity:.55;}}
+.p-vig{background:radial-gradient(120% 92% at 50% 46%,transparent 30%,rgba(1,8,11,.74) 74%,rgba(1,7,10,.96) 100%);}
+.p-type{background:radial-gradient(50% 38% at 50% 52%,rgba(1,10,12,.8),transparent 72%);}
+
+.pin{position:relative;z-index:6;width:100%;max-width:1180px;padding:0 34px;text-align:center;}
+.kicker{font-family:var(--cond);font-weight:600;font-size:clamp(10px,1.1vw,13px);letter-spacing:.6em;text-transform:uppercase;color:rgba(234,244,239,.6);margin:0 0 24px;padding-left:.6em;}
+.rule{display:flex;align-items:center;justify-content:center;gap:12px;margin:20px 0;}
+.rule i{height:1px;background:linear-gradient(90deg,transparent,var(--verdigris) 22%,var(--verdigris) 78%,transparent);flex:1 1 auto;max-width:290px;}
+.rule b{width:4px;height:4px;background:var(--lum);transform:rotate(45deg);box-shadow:0 0 9px rgba(111,224,178,.8);}
+.rule s{width:2px;height:2px;background:rgba(61,156,133,.8);}
+.line1{position:relative;font-family:var(--stencil);font-weight:800;font-size:clamp(46px,10.4vw,150px);line-height:.86;text-transform:uppercase;margin:0;color:#f5fbf8;}
+.line1 .base{opacity:.6;}
+.line1 .top{
+  position:absolute;inset:0;color:#f5fbf8;
+  -webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='260'><filter id='d'><feTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='4' seed='5' result='fine'/><feTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='17' result='coarse'/><feComposite in='fine' in2='coarse' operator='arithmetic' k2='0.7' k3='0.4'/><feColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.9 0 0 0 2.35'/></filter><rect width='700' height='260' filter='url(%23d)'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='260'><filter id='d'><feTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='4' seed='5' result='fine'/><feTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' seed='17' result='coarse'/><feComposite in='fine' in2='coarse' operator='arithmetic' k2='0.7' k3='0.4'/><feColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.9 0 0 0 2.35'/></filter><rect width='700' height='260' filter='url(%23d)'/></svg>");
+  -webkit-mask-size:52% 100%;mask-size:52% 100%;text-shadow:0 0 48px rgba(111,224,178,.28);
+}
+.line2{
+  font-family:var(--slab);font-size:clamp(21px,4.5vw,63px);line-height:1.02;text-transform:uppercase;margin:0;
+  background-image:linear-gradient(172deg,#9aeacb 0%,#4fb99b 38%,#1d6c5d 70%,#68cfb0 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.85));
+}
+.desig{font-family:var(--cond);font-weight:600;font-size:clamp(11px,1.35vw,15px);letter-spacing:.44em;text-transform:uppercase;color:rgba(234,244,239,.82);margin:0;padding-left:.44em;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;}
+.slot{display:inline-block;width:.62em;height:.86em;border:2px solid var(--lum);vertical-align:-.12em;margin-left:.1em;animation:blink 6s ease-in-out infinite;box-shadow:0 0 14px rgba(111,224,178,.4);}
+@keyframes blink{0%,100%{opacity:.45;}50%{opacity:1;}}
+.pfoot{position:absolute;left:0;right:0;bottom:24px;z-index:6;display:flex;justify-content:space-between;gap:16px;padding:0 34px;font-family:var(--cond);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:rgba(147,170,165,.6);}
+@media(max-width:760px){.pfoot{flex-direction:column;align-items:center;text-align:center;gap:6px;bottom:16px;}}
+
+/* ==================== DOSSIER ==================== */
+.doc{position:relative;z-index:10;max-width:900px;margin:0 auto;padding:76px 24px 160px;}
+.pane{
+  position:relative;margin:0 0 40px;padding:36px 40px 38px;
+  background:linear-gradient(180deg,rgba(4,20,24,.78),rgba(1,10,13,.86));
+  border:1px solid rgba(120,205,182,.15);border-left:2px solid rgba(111,224,178,.55);
+  -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  box-shadow:0 34px 70px -40px #000;
+}
+@media(max-width:700px){.pane{padding:28px 22px 30px;}.doc{padding:60px 16px 140px;}}
+.tagline{font-family:var(--cond);font-weight:700;font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--lum);margin:0 0 10px;}
+.pane h2{font-family:var(--stencil);font-weight:800;text-transform:uppercase;font-size:clamp(28px,5vw,50px);line-height:.94;margin:0 0 6px;color:var(--bone);}
+.pane .sub{font-family:var(--cond);font-weight:600;font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--silt-dim);margin:0 0 22px;}
+.hr{height:1px;background:linear-gradient(90deg,rgba(111,224,178,.6),rgba(111,224,178,0));margin:0 0 26px;}
+.pane p{margin:0 0 1em;color:var(--text);}
+.pane strong{color:var(--bone);font-weight:600;}
+.pane em{color:#9fb8b3;}
+
+/* lignes courtes */
+.lines{list-style:none;padding:0;margin:0;}
+.lines li{position:relative;padding-left:22px;margin-bottom:14px;font-size:16.5px;color:#d3e4df;line-height:1.6;}
+.lines li::before{content:"";position:absolute;left:0;top:.62em;width:11px;height:2px;background:var(--lum);opacity:.85;}
+.lines li b{color:var(--bone);font-weight:600;}
+
+/* fiche compacte */
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:0 34px;}
+@media(max-width:660px){.rows{grid-template-columns:1fr;}}
+.r{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid rgba(200,230,222,.1);}
+.r dt{font-family:var(--cond);font-weight:600;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--silt-dim);white-space:nowrap;padding-top:3px;}
+.r dd{margin:0;text-align:right;color:#dceae6;font-size:15.5px;}
+
+/* conditions */
+.cd{display:grid;grid-template-columns:52px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid rgba(200,230,222,.09);}
+.cd .n{font-family:var(--stencil);font-weight:800;font-size:30px;line-height:.9;color:var(--lum);opacity:.75;}
+.cd h3{font-family:var(--cond);font-weight:700;font-size:15px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 3px;color:var(--bone);}
+.cd p{margin:0;font-size:15.5px;color:#b9ccc7;line-height:1.55;}
+
+/* citation */
+.pull{
+  font-family:var(--cond);font-weight:600;font-size:clamp(19px,2.7vw,27px);line-height:1.4;
+  color:#e9f7f1;border-top:1px solid rgba(111,224,178,.4);border-bottom:1px solid rgba(111,224,178,.4);
+  padding:20px 0;margin:0 0 24px;
+}
+
+/* scène */
+.scene p{font-size:16.5px;line-height:1.85;color:#c8dbd6;}
+.scene .d{color:var(--bone);}
+
+/* lettre */
+.pane.seal{border-left-color:#cfe9dd;background:linear-gradient(180deg,rgba(10,26,26,.82),rgba(2,11,13,.9));}
+.pane.seal p{font-size:17px;line-height:1.8;}
+.sig{text-align:right;font-family:var(--cond);font-weight:700;letter-spacing:.4em;color:var(--lum);font-size:17px;margin-top:22px;}
+
+/* annexe */
+details{margin-top:8px;}
+summary{cursor:pointer;font-family:var(--cond);font-weight:700;font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--lum);padding:4px 0;}
+pre{margin:16px 0 0;white-space:pre-wrap;word-wrap:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.75;color:#b6cec8;}
+
+/* remontée */
+.rv{opacity:0;transform:translateY(22px);filter:blur(9px);transition:opacity .9s ease,transform .9s ease,filter .9s ease;}
+.rv.in{opacity:1;transform:none;filter:blur(0);}
+@media(prefers-reduced-motion:reduce){
+  .rv{opacity:1;transform:none;filter:none;transition:none;}
+  .caustic,.caustic.b,.shafts,.turbid,.grain,.slot,.squeeze,.shapes span,.filaments{animation:none;}
+  html{scroll-behavior:auto;}
+}
+:focus-visible{outline:2px solid var(--lum);outline-offset:3px;}
+.end{text-align:center;font-family:var(--cond);font-size:11px;letter-spacing:.36em;text-transform:uppercase;color:var(--silt-dim);padding-top:26px;}
+</style>
+</head>
+<body>
+
+<!-- ============ EAU ============ -->
+<div class="water" aria-hidden="true">
+  <div class="wl w-surface"></div>
+  <div class="wl w-deep"></div>
+  <div class="wl caustic"></div>
+  <div class="wl caustic b"></div>
+  <div class="wl shafts"></div>
+
+  <svg class="wl filaments" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <filter id="fw"><feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="4" seed="21"><animate attributeName="baseFrequency" dur="34s" values="0.009;0.015;0.009" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="52"/></filter>
+      <linearGradient id="fg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#6fe0b2" stop-opacity="0"/>
+        <stop offset="45%" stop-color="#4fc39c" stop-opacity=".7"/>
+        <stop offset="100%" stop-color="#46b6cd" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g filter="url(#fw)" fill="none" stroke="url(#fg)" stroke-linecap="round">
+      <path d="M-40 220 C 220 160,420 320,700 260 C 860 226,940 300,1060 250" stroke-width="7"/>
+      <path d="M-40 560 C 200 620,430 500,660 570 C 840 624,960 540,1060 590" stroke-width="4"/>
+      <path d="M-40 840 C 240 780,400 900,680 840 C 860 802,960 870,1060 830" stroke-width="9"/>
+    </g>
+  </svg>
+
+  <svg class="wl filaments deep" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+    <g filter="url(#fw)" fill="none" stroke="#000406" stroke-opacity=".85" stroke-linecap="round">
+      <path d="M-40 380 C 260 300,460 470,760 400 C 900 368,980 430,1060 400" stroke-width="16"/>
+      <path d="M-40 700 C 180 760,470 640,700 720 C 880 782,980 700,1060 740" stroke-width="11"/>
+    </g>
+  </svg>
+
+  <div class="wl shapes"><span></span><span></span><span></span></div>
+  <div class="wl turbid"></div>
+  <div class="wl squeeze"></div>
+  <div class="wl murk"></div>
+</div>
+<canvas id="motes" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ============ INSTRUMENTS ============ -->
+<div class="gauge" id="gauge" aria-hidden="true">
+  <div class="col"><u style="top:0"></u><u style="top:25%"></u><u style="top:50%"></u><u style="top:75%"></u><u style="top:100%"></u><i></i></div>
+  <div class="read">
+    <span id="zone">Surface de la cuve</span>
+    <span class="big" id="meters">-0000 m</span>
+    <span class="bar"><b></b></span>
+    <span id="press">Pression 1 bar</span>
+    <span class="warn">Seuil critique</span>
+  </div>
+</div>
+
+<!-- ============ INTRO ============ -->
+<header class="poster">
+  <div class="layer mouth"></div>
+  <svg class="rim" viewBox="0 0 900 400" aria-hidden="true">
+    <defs>
+      <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>
+      <linearGradient id="rimg" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#0d3b3a" stop-opacity="0"/>
+        <stop offset="35%" stop-color="#6fe0b2" stop-opacity=".6"/>
+        <stop offset="65%" stop-color="#46b6cd" stop-opacity=".55"/>
+        <stop offset="100%" stop-color="#0d3b3a" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="450" cy="200" rx="410" ry="150" fill="none" stroke="url(#rimg)" stroke-width="3" filter="url(#soft)"/>
+    <ellipse cx="450" cy="200" rx="380" ry="128" fill="none" stroke="url(#rimg)" stroke-width="1" opacity=".5"/>
+  </svg>
+  <svg class="ptend" viewBox="0 0 700 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="4" seed="12"><animate attributeName="baseFrequency" dur="26s" values="0.012;0.019;0.012" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="44"/></filter>
+      <linearGradient id="tg" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#0d3b3a" stop-opacity="0"/>
+        <stop offset="30%" stop-color="#23705f" stop-opacity=".8"/>
+        <stop offset="68%" stop-color="#4fc39c" stop-opacity=".9"/>
+        <stop offset="100%" stop-color="#9df3d0" stop-opacity=".22"/>
+      </linearGradient>
+      <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="42%" stop-color="#fff" stop-opacity="1"/><stop offset="100%" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+      <mask id="fademask"><rect width="700" height="700" fill="url(#fade)"/></mask>
+    </defs>
+    <g mask="url(#fademask)">
+      <g filter="url(#rough)" fill="none" stroke="url(#tg)" stroke-linecap="round">
+        <path d="M60 380 C 190 340,250 250,400 250 C 520 250,560 170,690 150" stroke-width="14"/>
+        <path d="M80 420 C 220 430,300 500,430 470 C 540 445,600 500,700 470" stroke-width="10"/>
+        <path d="M120 330 C 240 300,300 200,430 190 C 540 182,600 120,700 96" stroke-width="6"/>
+        <path d="M160 250 C 280 230,330 300,470 300 C 570 300,620 260,700 250" stroke-width="8"/>
+      </g>
+      <g id="shards" fill="#7fe3bd"></g>
+    </g>
+  </svg>
+  <div class="layer p-vig"></div>
+  <div class="layer p-type"></div>
+
+  <div class="pin">
+    <p class="kicker">Culte de la Mort · Dossier de candidature</p>
+    <div class="rule"><i></i><s></s><b></b><s></s><i></i></div>
+    <h1 class="line1"><span class="base">Naissance Unique</span><span class="top" aria-hidden="true">Naissance Unique</span></h1>
+    <p class="line2">Élu du Fléau de la Mort</p>
+    <div class="rule"><i></i><s></s><b></b><s></s><i></i></div>
+    <p class="desig">Luther
+    <i class="slot" role="img" aria-label="troisième chiffre non attribué"></i><span>Zen Kūku Ten</span></p>
+  </div>
+
+  <div class="pfoot">
+    <span>Candidature déposée par Luther</span>
+    <span>Clôture 19 / 08 · 23h59</span>
+  </div>
+</header>
+
+<!-- ============ DOSSIER ============ -->
+<main class="doc">
+
+  <section class="pane rv">
+    <p class="tagline">01 / 06</p>
+    <h2>Présentation RP</h2>
+    <p class="sub">Qui il est aujourd'hui</p>
+    <div class="hr"></div>
+
+    <div class="rows">
+      <dl style="margin:0">
+        <div class="r"><dt>Nom</dt><dd>Zen K&#363;ku Ten</dd></div>
+        <div class="r"><dt>Désignation</dt><dd>Sujet 0.0.&#9633;</dd></div>
+        <div class="r"><dt>Âge apparent</dt><dd>17 ans, figé</dd></div>
+      </dl>
+      <dl style="margin:0">
+        <div class="r"><dt>Statut légal</dt><dd>Inexistant</dd></div>
+        <div class="r"><dt>Couverture</dt><dd>Élève exorciste</dd></div>
+        <div class="r"><dt>Capacités</dt><dd>Aucune</dd></div>
+      </dl>
+    </div>
+
+    <p style="margin-top:26px;">Zen K&#363;ku Ten, appelé Zen. Il en paraît dix-sept et il en paraîtra dix-sept encore longtemps, parce que son corps s'est arrêté il y a onze ans. Un mètre soixante-dix-huit, maigre, les épaules basses, une démarche qui ne fait pas de bruit. Ses yeux sont gris presque sans pigment, alors il met des lentilles teintées dès qu'il sort. Sa peau reste froide en toute saison et garde des marbrures fines sur les avant-bras, là où la matière a mal pris.</p>
+
+    <p>Il n'a aucune existence légale. Pas d'acte de naissance, pas d'empreintes lisibles, rien. Il vit avec des papiers achetés au nom de Zen Kuk Ten.</p>
+
+    <p>Son corps lui impose des règles qu'il ne peut pas contourner. Son sang est trop sombre et sèche en poussière grise en quelques minutes, donc il ne peut jamais se blesser devant témoin sans nettoyer derrière lui. Sa température tourne quatre degrés sous la normale, il dort trois heures et pas une de plus. Il compte tout, les marches, les carreaux, les respirations des autres, et sous tension il compte à voix haute.</p>
+
+    <p>Le reste est plus dur à cacher. Il ne ressent rien de lui-même. Aucune peur, aucun chagrin, aucune joie. Seulement de la haine. Tout ce qu'il montre est copié sur quelqu'un qu'il a observé avant, puis répété jusqu'à devenir passable. Il rit une demi-seconde trop tard, et les enfants le remarquent avant les adultes. Comme il ne retient pas ce qu'il n'éprouve pas, il note. Un carnet, une entrée par observation, avec la date, la personne, le déclencheur, la durée et ce que faisait le corps. Il appelle ça le Registre et c'est sa seule mémoire affective.</p>
+
+    <p>Il y a une exception, et c'est la seule chose qui vienne vraiment de lui. La haine entrée avec la cendre remonte par crises. Elle ne se raisonne pas et elle ne s'explique pas, elle veut juste sortir, et elle sort par le feu. Il le sait, il ne le contrôle pas toujours.</p>
+
+    <p>Enfin il y a les remontées. Il est fait de milliers de gens et parfois l'un d'eux revient. Il pleure sans savoir pourquoi, prononce un prénom qu'il n'a jamais entendu, parle quelques secondes dans une langue qu'il n'a pas apprise. Ça dure de trois secondes à plusieurs minutes, il n'en garde presque rien, et ça arrive surtout quand il est fatigué ou près d'un mort récent.</p>
+  </section>
+
+  <section class="pane rv">
+    <p class="tagline">02 / 06</p>
+    <h2>Background</h2>
+    <p class="sub">La cuve, le dogme, l'infiltration</p>
+    <div class="hr"></div>
+
+    <p>Cet enfant est né de la haine, d’une vengeance et d’une promesse, celle de dominer, d’offrir à ce monde corrompu la chance de renaître des flammes, des cendres. Ma naissance est l’objectif d’un autre. Je connais ma place et ce qui m’attend, la joie, la mort, les cendres.</p>
+
+    <p>Né d'une cuve au fond d'un laboratoire, cet enfant éprouvette modifié pour atteindre les sommets est un joyau de conception. Guidé par la mort, il grandit auprès d'adeptes vénérant une puissance qu'il ne connaissait pas. Lui aussi récitait le dogme, sans réelle conviction. Seule l'attache qu'il portait au Doyen le tenait debout.</p>
+
+    <p>Cependant, onze ans plus tard, le moment était venu. Il était temps de rejoindre ceux qu’il devait détruire, cette force capable de réduire à néant ce que son « père » voulait bâtir.
+
+Alors, Zen rejoignit les humains, et plus précisément les exorcistes. Caché derrière son apparence de jeune homme, il se fit d’abord passer pour un étudiant et observa les jeunes qui l’entouraient. Puis, en travaillant avec eux sur de petits boulots, il découvrit peu à peu les liens qui unissaient les gens entre eux.
+
+Mais Zen ne comprenait pas cette attache qui pouvait pousser les humains à se protéger, à se sacrifier ou simplement à rester aux côtés des autres. Pour lui, ces liens n’étaient qu’une faiblesse qu’il ne parvenait pas encore à comprendre.</p>
+
+      <p>Une fois son entraînement terminé, Zen était devenu un humain comme les autres. Parfois décalé par rapport à ce qu’on pouvait attendre de lui, il restait pourtant quelqu’un de réel dans ses mots, ses gestes et ses réactions. Il décida alors de rejoindre l’académie d’exorcisme afin de commencer ce qu’on attendait de lui.</p>
+    <p class="pull"> Le Roi n'est pas un homme. C'est le premier fléau qui n'aura besoin de personne pour naître. Tu es la terre. Il est ce qui pousse. </p>
+
+  </section>
+
+  <section class="pane rv">
+    <p class="tagline">03 / 06</p>
+    <h2>Objectifs</h2>
+    <p class="sub">Ce qu'il monte, et ce que ça donne aux autres joueurs</p>
+    <div class="hr"></div>
+
+    <p>Zen a dix-sept ans, aucun grade et aucune capacité. Il ne peut rien imposer et rien gagner de front. Tout ce qu'il construit doit passer par d'autres personnages, ce qui tombe bien, parce qu'il a besoin des autres pour évoluer. Chaque objectif ci-dessous est une structure que d'autres joueurs peuvent rejoindre, utiliser ou faire tomber.</p>
+
+    <p style="font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--lum);margin:30px 0 12px;">Court terme</p>
+
+    <p><strong>Se faire un nom.</strong> Zen n'est rien dans un monde où le nom prime. Il est le fils de personne, sans papiers et sans grade. Il doit se construire une réputation à partir de zéro, et il le fera en se rendant indispensable. Il cherchera des alliés, des appuis, des gens qui répondront de lui, et il en trahira une partie parce que c'est exactement ce pour quoi il a été fabriqué.<br>
+    <em>Ce que ça crée :</em> il doit acheter du silence, payer des joueurs pour tenir le rôle de sa famille et rendre des services qu'il fera payer plus tard. Chaque personne qui l'aide devient un levier sur lui, et chaque trahison est une scène préparée des mois à l'avance.</p>
+
+    <p><strong>La soif.</strong> Zen est rongé par une soif de haine, là où on lui apprend qu'un bon exorciste maîtrise ses émotions. Cette haine n'est pas la sienne, elle est entrée avec la cendre, et elle ressort par le feu. Il brûle ce à quoi les gens tiennent. Il finira forcément face à ceux qui voudront l'arrêter.<br>
+    <em>Loose RP :</em> pyromane, proche du feu, capable de brûler le visage d'un camarade, un bâtiment, ou de faire échouer une mission par pure pulsion. Accentué par les remontées et par ce que les autres appellent sa folie.</p>
+
+    <p style="font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--lum);margin:30px 0 12px;">Moyen terme</p>
+
+    <p><strong>L'Atelier.</strong> Le gros morceau. Zen part d'une idée que personne n'a envie de creuser : si une émotion peut faire naître un fléau, elle peut peut-être en réparer les dégâts. Il monte un groupe de recherche sur le soin des blessures occultes par la charge émotionnelle, recrute des médecins et des chercheurs joueurs, et fournit lui-même la matière première. Formations, essais, examens, protocoles écrits.<br>
+    <em>Ce que ça crée :</em> un soin que tout le serveur voudra, donc que tout le serveur voudra contrôler. Une place pour les joueurs médecins et chercheurs qui n'ont pas envie de taper. Et une contrepartie sale, parce que la charge doit bien venir de quelqu'un : chaque personne soignée coûte le calme d'une autre. Chaque exorciste qu'il remet debout lui doit quelque chose, ce qui lui donne exactement les leviers dont il a besoin pour trahir plus tard.</p>
+
+    <p><strong>La Section des Naissances.</strong> Une unité spéciale qui n'attaque pas les fléaux, elle intervient sur l'humain avant que le fléau sorte. Zen recrute des exorcistes, un médecin, quelqu'un qui sait parler aux gens, et il fournit les emplacements parce qu'il sait où la douleur s'accumule. Entraînements, protocoles, rapports, échecs.<br>
+    <em>Ce que ça crée :</em> un type de mission inédit pour les exorcistes joueurs, avec des cibles vivantes qu'on peut sauver ou rater. Et un pouvoir énorme entre ses mains, parce que c'est lui qui décide quel foyer est signalé et quel foyer est laissé mûrir.</p>
+
+    <p><strong>La Promesse.</strong> Zen ne comprend pas ce qui pousse les gens à se protéger entre eux. Alors il décide de le fabriquer en laboratoire. Il monte une équipe soudée, avec un nom, un rite d'entrée, des entraînements réguliers et des règles à eux. Officiellement pour progresser ensemble. En réalité pour observer de l'intérieur ce qu'est un lien, et apprendre où il casse.<br>
+    <em>Ce que ça crée :</em> un groupe stable que d'autres joueurs rejoignent vraiment, avec des traditions et une réputation. Et une bombe à retardement, parce que le jour où il s'en sert, ce sont des personnages qui l'auront considéré comme un frère.</p>
+
+    <p style="font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--lum);margin:30px 0 12px;">Long terme</p>
+
+    <p><strong>Les cendres.</strong> La promesse d'origine, offrir à ce monde la chance de renaître par les flammes. Zen prépare un incendie qui ne sera pas une pulsion mais un plan : viser ce qui tient les exorcistes debout, leurs archives, leur académie, leur mémoire.<br>
+    <em>Ce que ça crée :</em> un arc long où l'Atelier, la Section et la Promesse deviennent des moyens d'accès, et où les joueurs qui l'ont aidé découvrent à quoi ils ont servi. Une traque, un procès interne, des camps qui se déchirent.</p>
+
+    <p><strong>La naissance.</strong> Le culte tente de faire sortir le Roi de lui, devant témoins.<br>
+    <em>Ce que ça crée :</em> un event serveur avec compte à rebours, invités, exorcistes et Forces Spéciales capables de tout faire sauter. La dernière scène du personnage si ça tourne mal.</p>
+  </section>
+
+  <section class="pane seal rv">
+    <p class="tagline">04 / 06</p>
+    <h2>Choix du destin</h2>
+    <p class="sub">Aboutissement ou disparition</p>
+    <div class="hr"></div>
+
+    <p class="pull">« Devenir l'aboutissement de milliers d'années de recherches, ou disparaître comme tous les sujets avant vous. »</p>
+
+    <p>Zen vise le premier. C'est le seul but qu'on lui ait donné et il n'en a jamais cherché d'autre. Il veut que le troisième chiffre de son numéro soit enfin écrit, et il acceptera tout ce qu'il faudra traverser pour ça.</p>
+
+    <p>La disparition ne lui fait pas peur, et il n'y a rien d'héroïque là-dedans. Il lui manque simplement la partie qui devrait s'inquiéter. Il sait à quoi ressemble une jarre et combien de place elle prend sur une étagère.</p>
+
+    <p>Je joue les deux fins pour de vrai. Si le personnage rate, il finit rangé avec les autres et je ne chercherai pas à le rattraper.</p>
+
+    <p>Une seule chose pourrait le faire dévier, et elle est déjà écrite dans son background. Il ne comprend pas les liens humains et il les prend pour une faiblesse. S'il finit par en comprendre un, à force de vivre au milieu d'une équipe qu'il a lui-même fabriquée, alors il devra choisir entre finir son numéro et laisser ces gens tranquilles. Il n'a aucune idée de ce qu'il ferait, et moi non plus.</p>
+  </section>
+
+  <section class="pane rv">
+    <p class="tagline">05 / 06</p>
+    <h2>Comportement RP et ambition</h2>
+    <p class="sub">Comment il se tient, et jusqu'où il compte aller</p>
+    <div class="hr"></div>
+
+    <p>En façade, Zen est un élève correct et un peu décalé. Il ne pose pas de questions, il attend, et les gens finissent toujours par parler devant quelqu'un qui écoute sans rien demander. Il garde deux mensonges préparés pour chaque question, un court et un long, et il ne sort le long que si on insiste. Il entretient une vie sociale banale mais réelle, parce qu'un type absent se remarque plus qu'un type chiant.</p>
+
+    <p>Il ne cherche pas l'affrontement direct. S'il est attaqué il encaisse, il plie et il se retire, parce que ce qui coule de lui parle plus que lui. Il ne provoque pas non plus une mort pour l'observer, une émotion provoquée ne lui apprend rien. Il attend, il ne fabrique pas.</p>
+
+    <p>Puis il y a l'autre versant. Quand la soif monte, le masque tombe pour quelques minutes et quelque chose brûle. Un carnet, une porte, un visage. Il ne le prépare pas, il ne s'en souvient pas toujours bien, et il passe les jours suivants à réparer les dégâts sociaux que ça laisse.</p>
+
+    <p>Son ambition est lente et elle n'a rien à voir avec la gloire. Il veut un grade pour l'accès, pas pour le titre, parce qu'un exorciste enregistré entre là où un gamin sans nom se fait sortir. Il veut l'Atelier debout, la Section reconnue, une équipe qui répond de lui, et le jour venu il veut se servir de tout ça d'un coup.</p>
+
+    <p style="font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--lum);margin:30px 0 12px;">Ce que je laisse au staff</p>
+
+    <p>Le personnage est fait pour qu'on puisse lui tomber dessus. Le Registre contient des années de noms, d'adresses et de dates, et le retrouver revient à le retrouver lui. La poussière grise qu'il laisse derrière lui est relevable sur plusieurs scènes distinctes. Son tic de comptage a déjà été entendu par des témoins. Ses papiers sont fabriqués, donc un seul contrôle sérieux suffit. Les remontées se déclenchent exactement là où il y a des morts, donc là où les Forces Spéciales enquêtent. Et surtout, chaque incendie laisse une trace, un horaire et un témoin de trop.</p>
+  </section>
+
+
+  <section class="pane rv">
+    <p class="tagline">06 / 06</p>
+    <h2>Présentation HRP</h2>
+    <p class="sub">Joueur et engagements</p>
+    <div class="hr"></div>
+
+    <div class="rows">
+      <dl style="margin:0">
+        <div class="r"><dt>Pseudo</dt><dd>Luther</dd></div>
+        <div class="r"><dt>Âge</dt><dd>19 ans</dd></div>
+        <div class="r"><dt>FiveM</dt><dd>4 000 h</dd></div>
+      </dl>
+      <dl style="margin:0">
+        <div class="r"><dt>Garry's Mod</dt><dd>2 000 h</dd></div>
+        <div class="r"><dt>Serveurs</dt><dd>Solve, FOC Tokyo Ghoul</dd></div>
+        <div class="r"><dt>Dispos</dt><dd>Tous les soirs, 17h à 3h</dd></div>
+      </dl>
+    </div>
+
+    <p style="margin-top:26px;">Quatre mille heures sur FiveM, en lead de groupe et sur de gros projets. Deux mille heures sur Garry's Mod, surtout sur Solve et sur FOC Tokyo Ghoul, où j'ai tenu plusieurs personnages clés du serveur. J'ai l'habitude des rôles qui tiennent dans la durée et qui demandent du suivi.</p>
+
+  </section>
+
+  <section class="pane rv">
+    <p class="tagline">Annexe</p>
+    <h2>Version Discord</h2>
+    <p class="sub">Texte prêt à coller</p>
+    <div class="hr"></div>
+    <details>
+      <summary>Afficher le texte</summary>
+<pre>
+&#128128; **CANDIDATURE : NAISSANCE UNIQUE / ÉLU DU FLÉAU DE LA MORT**
+
+**__1. PRÉSENTATION RP__**
+**Nom :** Zen K&#363;ku Ten, appelé Zen
+**Désignation :** Sujet 0.0.&#9633;, le troisième chiffre n'a jamais été inscrit
+**Âge apparent :** 17 ans, figé depuis onze ans
+**Statut légal :** inexistant, papiers fabriqués
+**Couverture :** élève exorciste
+**Capacités :** aucune
+
+Un mètre soixante-dix-huit, maigre, les épaules basses, une démarche qui ne fait pas de bruit. Les yeux gris presque sans pigment, cachés sous des lentilles teintées dès qu'il sort. La peau froide en toute saison, avec des marbrures fines sur les avant-bras là où la matière a mal pris.
+
+Son corps lui impose des règles. Son sang sèche en poussière grise, donc il ne peut pas se blesser devant témoin sans nettoyer derrière lui. Quatre degrés sous la normale, trois heures de sommeil, jamais plus. Il compte tout, à voix haute dès qu'il est sous tension.
+
+Il ne ressent rien de lui-même. Aucune peur, aucun chagrin, aucune joie. Seulement de la haine. Tout ce qu'il montre est copié sur quelqu'un observé avant, puis répété jusqu'à devenir passable. Comme il ne retient pas ce qu'il n'éprouve pas, il note tout dans un carnet qu'il appelle le Registre.
+
+La haine entrée avec la cendre remonte par crises. Elle ne se raisonne pas, elle veut sortir, et elle sort par le feu.
+
+Enfin il y a les remontées. Il est fait de milliers de gens et parfois l'un d'eux revient. Un prénom inconnu, des larmes, une langue jamais apprise. De trois secondes à plusieurs minutes.
+
+**__2. BACKGROUND__**
+Cet enfant est né de la haine, d'une vengeance et d'une promesse. Celle de dominer, d'offrir à ce monde corrompu la chance de renaître des flammes et des cendres. Ma naissance est l'objectif d'un autre. Je connais ma place et ce qui m'attend : la joie, la mort, les cendres.
+
+Né d'une cuve au fond d'un laboratoire, cet enfant éprouvette modifié pour atteindre les sommets est un joyau de conception. Guidé par la mort, il grandit auprès d'adeptes vénérant une puissance qu'il ne connaissait pas. Lui aussi récitait le dogme, sans réelle conviction. Seule l'attache qu'il portait au Doyen le tenait debout.
+
+Onze ans plus tard, le moment était venu. Il était temps de rejoindre ceux qu'il devait détruire, cette force capable de réduire à néant ce que son « père » voulait bâtir.
+
+Zen rejoignit donc les humains, et plus précisément les exorcistes. Caché derrière son apparence de jeune homme, il se fit d'abord passer pour un étudiant et observa ceux qui l'entouraient. Puis, en travaillant avec eux sur de petits boulots, il découvrit peu à peu les liens qui unissaient les gens entre eux. Mais il ne comprenait pas cette attache qui pousse les humains à se protéger, à se sacrifier, ou simplement à rester. Pour lui, ces liens n'étaient qu'une faiblesse.
+
+Une fois son entraînement terminé, Zen était devenu un humain comme les autres. Parfois décalé par rapport à ce qu'on attendait de lui, il restait réel dans ses mots, ses gestes et ses réactions. Il rejoignit alors l'académie d'exorcisme pour commencer ce qu'on attendait de lui.
+
+« Le Roi n'est pas un homme. C'est le premier fléau qui n'aura besoin de personne pour naître. Tu es la terre. Il est ce qui pousse. »
+
+**__3. OBJECTIFS__**
+Zen a dix-sept ans, aucun grade et aucune capacité. Tout ce qu'il construit doit passer par d'autres personnages. Chaque objectif est une structure que d'autres joueurs peuvent rejoindre, utiliser ou faire tomber.
+
+**Court terme**
+> **Se faire un nom.** Il est le fils de personne. Il doit se construire une réputation à partir de zéro en se rendant indispensable, chercher des alliés et des appuis, et en trahir une partie parce que c'est ce pour quoi il a été fabriqué. *Ce que ça crée :* il achète du silence, paie des joueurs pour tenir le rôle de sa famille et rend des services qu'il fera payer plus tard. Chaque personne qui l'aide devient un levier sur lui.
+> **La soif.** Zen est rongé par une soif de haine, là où on lui apprend qu'un bon exorciste se maîtrise. Cette haine est entrée avec la cendre et elle ressort par le feu. Il brûle ce à quoi les gens tiennent. *Loose RP :* pyromane, capable de brûler le visage d'un camarade, un bâtiment, ou de faire échouer une mission par pure pulsion.
+
+**Moyen terme**
+> **L'Atelier.** Si une émotion peut faire naître un fléau, elle peut peut-être en réparer les dégâts. Zen monte un groupe de recherche sur le soin des blessures occultes par la charge émotionnelle, recrute des médecins et des chercheurs joueurs, et fournit la matière première. *Ce que ça crée :* un soin que tout le serveur voudra contrôler, une place pour les joueurs qui n'ont pas envie de taper, et une contrepartie sale, parce que chaque personne soignée coûte le calme d'une autre. Chaque exorciste qu'il remet debout lui doit quelque chose.
+> **La Section des Naissances.** Une unité spéciale qui n'attaque pas les fléaux, elle intervient sur l'humain avant que le fléau sorte. Zen recrute, forme, écrit les protocoles et fournit les emplacements. *Ce que ça crée :* un type de mission inédit avec des cibles vivantes qu'on peut sauver ou rater, et un pouvoir énorme entre ses mains, puisque c'est lui qui décide quel foyer est signalé et lequel est laissé mûrir.
+> **La Promesse.** Il ne comprend pas ce qui pousse les gens à se protéger entre eux, alors il le fabrique en laboratoire. Une équipe soudée, un nom, un rite d'entrée, des entraînements réguliers. Officiellement pour progresser ensemble, en réalité pour apprendre où un lien casse. *Ce que ça crée :* un groupe stable avec ses traditions et sa réputation, et une bombe à retardement, parce que le jour où il s'en sert ce sont des personnages qui l'auront considéré comme un frère.
+
+**Long terme**
+> **Les cendres.** Offrir à ce monde la chance de renaître par les flammes. Un incendie qui ne sera pas une pulsion mais un plan, visant ce qui tient les exorcistes debout : leurs archives, leur académie, leur mémoire. *Ce que ça crée :* un arc long où l'Atelier, la Section et la Promesse deviennent des moyens d'accès, une traque, un procès interne et des camps qui se déchirent.
+> **La naissance.** Le culte tente de faire sortir le Roi de lui devant témoins. *Ce que ça crée :* un event serveur avec compte à rebours, et la dernière scène du personnage si ça tourne mal.
+
+**__4. CHOIX DU DESTIN__**
+Zen vise l'aboutissement. C'est le seul but qu'on lui ait donné et il n'en a jamais cherché d'autre. Il veut que le troisième chiffre de son numéro soit enfin écrit.
+
+La disparition ne lui fait pas peur, et il n'y a rien d'héroïque là-dedans. Il lui manque la partie qui devrait s'inquiéter. Je joue les deux fins pour de vrai : si le personnage rate, il finit rangé avec les autres et je ne chercherai pas à le rattraper.
+
+Une seule chose pourrait le faire dévier, et elle est déjà dans son background. Il prend les liens humains pour une faiblesse. S'il finit par en comprendre un, à force de vivre au milieu d'une équipe qu'il a lui-même fabriquée, il devra choisir entre finir son numéro et laisser ces gens tranquilles.
+
+**__5. COMPORTEMENT RP ET AMBITION__**
+En façade, un élève correct et un peu décalé. Il ne pose pas de questions, il attend, et les gens finissent toujours par parler devant quelqu'un qui écoute sans rien demander. Deux mensonges préparés par question, un court et un long. Une vie sociale banale mais réelle, parce qu'un type absent se remarque plus qu'un type chiant.
+
+Il ne cherche pas l'affrontement direct. S'il est attaqué il encaisse, il plie et il se retire, parce que ce qui coule de lui parle plus que lui.
+
+Puis il y a l'autre versant. Quand la soif monte, le masque tombe quelques minutes et quelque chose brûle. Il ne le prépare pas, il ne s'en souvient pas toujours bien, et il passe les jours suivants à réparer les dégâts sociaux.
+
+Son ambition est lente. Un grade pour l'accès et pas pour le titre, l'Atelier debout, la Section reconnue, une équipe qui répond de lui, et le jour venu tout utiliser d'un coup.
+
+**Ce que je laisse au staff :** le Registre et ses années de noms datés, la poussière grise relevable sur plusieurs scènes, son tic de comptage déjà entendu par des témoins, ses papiers fabriqués qu'un seul contrôle sérieux suffit à casser, les remontées qui se déclenchent là où les Forces Spéciales enquêtent, et chaque incendie qui laisse une trace, un horaire et un témoin de trop.
+
+**__6. PRÉSENTATION HRP__**
+**Pseudo :** Luther
+**Âge :** 19 ans
+**Expérience :** 4000h FiveM en lead de groupe et sur de gros projets, 2000h Garry's Mod surtout sur Solve et FOC Tokyo Ghoul où j'ai tenu plusieurs personnages clés du serveur.
+**Disponibilités :** tous les soirs, 17h à 3h
+
+Ce que je m'engage à tenir : jouer la discrétion même quand elle me dessert, ne jamais gagner un affrontement par le lore, ne revendiquer aucune capacité, fournir au staff toutes les prises listées plus haut, accepter la mort définitive si l'intrigue l'impose, et aucun metagaming.
+</pre>
+    </details>
+  </section>
+
+  <p class="end">Sujet 0.0.&#9633; · Culte de la Mort</p>
+</main>
+
+<script>
+(function(){
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var depth=0,press=0;
+
+  /* éclats de l'intro */
+  var g=document.getElementById('shards');
+  if(g){
+    var s='';
+    for(var i=0;i<160;i++){
+      var t=Math.random(),x=190+t*520,y=90+Math.random()*540+(t-0.5)*80;
+      var sz=Math.max(0.7,(1-t)*6.5*Math.random()+0.7),op=(0.12+Math.random()*0.66)*(1-t*0.55);
+      s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(sz*0.5).toFixed(1)+'" opacity="'+op.toFixed(2)+'"/>';
+    }
+    g.innerHTML=s;
+  }
+
+  /* sédiment, plancton, bulles */
+  var c=document.getElementById('motes');
+  if(c){
+    var ctx=c.getContext('2d'),P=[],B=[],W=0,H=0,dpr=Math.min(window.devicePixelRatio||1,2),t0=0;
+    function size(){W=window.innerWidth;H=window.innerHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+    function make(n){
+      P=[];
+      for(var i=0;i<n;i++){
+        P.push({x:Math.random()*W,y:Math.random()*H,r:0.4+Math.random()*2.2,
+          vy:-(0.04+Math.random()*0.26),vx:(Math.random()-0.5)*0.16,
+          a:0.08+Math.random()*0.52,ph:Math.random()*6.28,glow:Math.random()<0.12});
+      }
+      B=[];
+    }
+    function bubble(){
+      B.push({x:Math.random()*W,y:H+10,r:1.2+Math.random()*3.4,v:0.5+Math.random()*1.4,ph:Math.random()*6.28,a:0.14+Math.random()*0.3});
+    }
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      var lit=1-press*0.82;
+      for(var i=0;i<P.length;i++){
+        var p=P[i];
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.2832);
+        if(p.glow){
+          ctx.fillStyle='rgba(126,227,189,'+(p.a*0.9*(0.4+lit*0.6))+')';
+          ctx.shadowColor='rgba(111,224,178,.95)';ctx.shadowBlur=11;
+        }else{
+          ctx.fillStyle='rgba(198,226,217,'+(p.a*0.46*lit)+')';ctx.shadowBlur=0;
+        }
+        ctx.fill();
+      }
+      ctx.shadowBlur=0;
+      ctx.strokeStyle='rgba(190,235,220,'+(0.3*(1-press*0.7))+')';ctx.lineWidth=1;
+      for(var j=0;j<B.length;j++){
+        var b=B[j];
+        ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.2832);
+        ctx.globalAlpha=b.a*(1-press*0.6);ctx.stroke();ctx.globalAlpha=1;
+      }
+    }
+    function step(ts){
+      var slow=1-press*0.62;
+      for(var i=0;i<P.length;i++){
+        var p=P[i];p.ph+=0.01;p.y+=p.vy*slow;p.x+=(p.vx+Math.sin(p.ph)*0.14)*slow;
+        if(p.y<-8){p.y=H+8;p.x=Math.random()*W;}
+        if(p.x<-8)p.x=W+8; if(p.x>W+8)p.x=-8;
+      }
+      for(var j=B.length-1;j>=0;j--){
+        var b=B[j];b.ph+=0.05;b.y-=b.v*slow;b.x+=Math.sin(b.ph)*0.5;
+        if(b.y<-20)B.splice(j,1);
+      }
+      if(!ts)ts=0;
+      if(ts-t0>900-600*(1-press)&&B.length<14&&Math.random()<0.55-press*0.4){bubble();t0=ts;}
+      draw();requestAnimationFrame(step);
+    }
+    size();make(Math.round(Math.min(160,W/6.5)));
+    if(reduce){draw();}else{requestAnimationFrame(step);}
+    var to;window.addEventListener('resize',function(){clearTimeout(to);to=setTimeout(function(){size();make(Math.round(Math.min(160,W/6.5)));if(reduce)draw();},180);});
+  }
+
+  /* descente et pression */
+  var root=document.documentElement,
+      mEl=document.getElementById('meters'),
+      zEl=document.getElementById('zone'),
+      pEl=document.getElementById('press'),
+      gEl=document.getElementById('gauge'),
+      zones=[[0,'Surface de la cuve'],[0.25,'Colonne trouble'],[0.5,'Zone sans lumière'],[0.72,'Galeries basses'],[0.9,'Fond']],
+      ticking=false;
+  function update(){
+    var max=Math.max(1,document.body.scrollHeight-window.innerHeight);
+    depth=Math.min(1,Math.max(0,window.scrollY/max));
+    press=Math.pow(depth,1.45);
+    root.style.setProperty('--depth',depth.toFixed(4));
+    root.style.setProperty('--press',press.toFixed(4));
+    var m=Math.round(depth*1420);
+    if(mEl)mEl.textContent='-'+String(m).padStart(4,'0')+' m';
+    if(pEl)pEl.textContent='Pression '+(1+Math.round(m/10))+' bar';
+    if(zEl){var z=zones[0][1];for(var i=0;i<zones.length;i++){if(depth>=zones[i][0])z=zones[i][1];}if(zEl.textContent!==z)zEl.textContent=z;}
+    if(gEl)gEl.classList.toggle('crit',depth>0.82);
+    ticking=false;
+  }
+  window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(update);}},{passive:true});
+  window.addEventListener('resize',update);update();
+
+  /* remontée depuis le trouble */
+  var els=document.querySelectorAll('.rv');
+  if(!('IntersectionObserver' in window)||reduce){
+    Array.prototype.forEach.call(els,function(e){e.classList.add('in');});
+  }else{
+    var io=new IntersectionObserver(function(en){
+      en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}});
+    },{threshold:.05,rootMargin:'0px 0px -60px 0px'});
+    Array.prototype.forEach.call(els,function(e){io.observe(e);});
+  }
+})();
+</script>
+</body>
+</html>
